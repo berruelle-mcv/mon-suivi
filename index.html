@@ -34,6 +34,7 @@ label{display:block;font-weight:500}label small,.hint{color:var(--soft);font-siz
 .now .num{font-size:clamp(50px,15vw,104px);font-weight:700;letter-spacing:-.02em}
 .now .num small{font-size:.32em;font-weight:600;letter-spacing:0;margin-left:.15em}
 .now p{margin:0}.now .d{font-weight:600}
+.now>div{cursor:pointer}.now button{margin-top:10px;min-height:44px;width:100%;max-width:220px;background:var(--tink);color:var(--tape);border-color:var(--tink)}
 #state{margin:0 0 18px;max-width:60ch}
 #tape{display:block;width:100%;height:78px;overflow:visible}
 #tape text{font:600 14px "Barlow Semi Condensed",sans-serif;fill:var(--tink)}
@@ -41,8 +42,8 @@ label{display:block;font-weight:500}label small,.hint{color:var(--soft);font-siz
 <header class="band top"><div class="in">
 <h1>Mon suivi poids et ventre</h1>
 <div class="now">
-<div><p>Poids</p><div class="num"><span id="nP">–</span><small>kg</small></div><p class="d" id="dP"></p></div>
-<div><p>Tour de ventre</p><div class="num"><span id="nV">–</span><small>cm</small></div><p class="d" id="dV"></p></div>
+<div><p>Poids</p><div class="num"><span id="nP">–</span><small>kg</small></div><p class="d" id="dP"></p><button type="button" data-f="poids">Noter mon poids</button></div>
+<div><p>Tour de ventre</p><div class="num"><span id="nV">–</span><small>cm</small></div><p class="d" id="dV"></p><button type="button" data-f="ventre">Noter mon ventre</button></div>
 </div>
 <p id="state" role="status">Chargement de tes mesures…</p>
 <svg id="tape" role="img" aria-label="Mètre ruban des semaines jusqu'à l'échéance"></svg>
@@ -226,6 +227,7 @@ function draw(){
 function reset(){ed=null;touched=false;for(const i of['poids','ventre'])$(i).value='';$('ft').textContent='Mesure de la semaine';$('cancel').hidden=true;stamp()}
 const ref=d=>db.doc('mesures/'+d),fail='Enregistrement impossible. Vérifie ta connexion et réessaie.';
 $('date').addEventListener('input',()=>touched=true);
+for(const b of document.querySelectorAll('[data-f]'))b.parentElement.onclick=()=>{const i=$(b.dataset.f);i.focus({preventScroll:true});$('ft').scrollIntoView({block:'start'})};
 $('cancel').onclick=()=>{reset();say('')};
 $('f').onsubmit=async e=>{
  e.preventDefault();if(!db||!loaded)return;stamp();
