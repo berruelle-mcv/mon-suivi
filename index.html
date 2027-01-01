@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon suivi poids et ventre</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon suivi">
+<meta name="theme-color" content="#ffd21a"><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17140c);--ink:light-dark(#17130a,#f8f2df);--soft:light-dark(#5f5847,#b9b099);--line:light-dark(#d9d3c2,#454031);--red:light-dark(#c8102e,#ff6b78);--tape:#ffd21a;--tink:#17130a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0}
+h2{font-size:26px;font-weight:600}
+.band{padding:28px max(5vw,16px)}.in{max-width:920px;margin:auto}
+button,input{font:inherit;color:inherit;min-height:48px;border-radius:6px}
+button{cursor:pointer;border:1.5px solid currentColor;background:none;padding:0 16px;font-weight:600}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input{width:100%;border:1.5px solid var(--soft);background:var(--bg);padding:0 12px;font-size:18px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:block;font-weight:500}label small,.hint{color:var(--soft);font-size:14px;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--tape);color:var(--tink);padding-bottom:0}
+.top h1{font-size:22px;font-weight:600}
+.now{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 20px}
+.now .num{font-size:clamp(50px,15vw,104px);font-weight:700;letter-spacing:-.02em}
+.now .num small{font-size:.32em;font-weight:600;letter-spacing:0;margin-left:.15em}
+.now p{margin:0}.now .d{font-weight:600}
+#state{margin:0 0 18px;max-width:60ch}
+#tape{display:block;width:100%;height:78px;overflow:visible}
+#tape text{font:600 14px "Barlow Semi Condensed",sans-serif;fill:var(--tink)}
+</style>
+<header class="band top"><div class="in">
+<h1>Mon suivi poids et ventre</h1>
+<div class="now">
+<div><p>Poids</p><div class="num"><span id="nP">–</span><small>kg</small></div><p class="d" id="dP"></p></div>
+<div><p>Tour de ventre</p><div class="num"><span id="nV">–</span><small>cm</small></div><p class="d" id="dV"></p></div>
+</div>
+<p id="state" role="status">Chargement de tes mesures…</p>
+<svg id="tape" role="img" aria-label="Mètre ruban des semaines jusqu'à l'échéance"></svg>
+</div></header>
+
+<style>
+.hd{display:flex;align-items:center;gap:8px}.hd h2{flex:1}.hd button{width:48px;padding:0;font-size:22px}
+#wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0 14px}
+#wk button{padding:6px 0;border-color:transparent;display:grid;gap:5px;justify-items:center;font-size:15px;line-height:1.2}
+#wk button[aria-pressed=true]{border-color:var(--ink)}#wk button:disabled{opacity:.4;cursor:default}
+#wk i{display:flex;align-items:flex-end;width:26px;height:64px;border-radius:5px;background:var(--line);overflow:hidden}
+#wk u{display:block;width:100%;background:var(--tape)}
+#vj{margin:0 0 12px;font-weight:600;font-size:18px}
+.va{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.va .main{grid-column:1/-1;min-height:56px;font-size:18px}.va button{padding:0 6px}
+#vs{margin:12px 0 0}
+</style>
+<section class="band" style="padding-bottom:4px"><div class="in">
+<div class="hd"><h2 id="vt">Vélo cette semaine</h2><button type="button" id="wp" aria-label="Semaine précédente">‹</button><button type="button" id="wn" aria-label="Semaine suivante">›</button></div>
+<div id="wk"></div>
+<p id="vj" role="status"></p>
+<div class="va"><button type="button" class="main" id="v1" disabled>C’est fait</button><button type="button" id="vm" disabled>− 5 min</button><button type="button" id="vp" disabled>+ 5 min</button><button type="button" id="v0" disabled>Pas fait</button></div>
+<p id="vs"></p>
+</div></section>
+
+<style>
+#f{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}#f label:nth-of-type(3){grid-column:1/-1}
+#f .w{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}#f .main{flex:1 1 180px}
+#msg{margin:12px 0 0;min-height:24px;font-weight:500}#msg button{margin-left:10px;min-height:44px}
+@media(min-width:700px){#f{grid-template-columns:repeat(3,1fr);align-items:end}#f label:nth-of-type(3){grid-column:auto}}
+</style>
+<section class="band"><div class="in">
+<h2 id="ft">Mesure de la semaine</h2>
+<form id="f" novalidate>
+<label>Poids <small>kg</small><input id="poids" inputmode="decimal" autocomplete="off"></label>
+<label>Tour de ventre <small>cm</small><input id="ventre" inputmode="decimal" autocomplete="off"></label>
+<label>Date<input id="date" type="date"></label>
+<div class="w"><button class="main" id="save" disabled>Enregistrer</button><button type="button" id="cancel" hidden>Annuler</button></div>
+</form>
+<p id="msg" role="status"></p>
+<p class="hint">Pour comparer d'une semaine à l'autre : même jour, le matin, à jeun. Mètre à mi-chemin entre la dernière côte et le haut de la hanche, debout, en fin d'expiration, sans rentrer le ventre.</p>
+</div></section>
+
+<style>
+.charts{display:grid;gap:30px}@media(min-width:700px){.charts{grid-template-columns:1fr 1fr}}
+.charts svg{display:block;width:100%;height:220px;margin-top:10px}
+.charts text{font:500 14px Barlow,sans-serif;fill:var(--soft)}.charts text.b{font-weight:600;fill:var(--ink)}
+#avg{margin:22px 0 0;max-width:65ch}
+</style>
+<section class="band" style="padding-top:4px"><div class="in">
+<div class="charts"><div><h2>Évolution du poids</h2><svg id="cP" role="img" aria-label="Courbe du poids"></svg></div>
+<div><h2>Évolution du ventre</h2><svg id="cV" role="img" aria-label="Courbe du tour de ventre"></svg></div></div>
+<p id="avg"></p>
+</div></section>
+
+<style>
+#list{list-style:none;margin:12px 0 0;padding:0}
+#list li{display:flex;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+#list div{flex:1 1 150px}#list b{display:block}#list button{min-height:44px;border-color:var(--line);padding:0 12px}
+details{border-top:1.5px solid var(--ink);margin-top:24px}summary{min-height:52px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::after{content:'+';margin-left:auto;font-size:24px}details[open] summary::after{content:'−'}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-bottom:8px}#g .a{grid-column:1/-1}
+</style>
+<section class="band" style="padding-top:4px"><div class="in">
+<h2>Historique</h2>
+<ul id="list"></ul>
+<details><summary>Mon objectif (facultatif)</summary>
+<form id="g" novalidate>
+<label>Poids visé <small>kg</small><input id="gP" inputmode="decimal" autocomplete="off"></label>
+<label>Ventre visé <small>cm</small><input id="gV" inputmode="decimal" autocomplete="off"></label>
+<label>Vélo par jour <small>min</small><input id="gB" inputmode="numeric" autocomplete="off" value="45"></label>
+<label>Échéance<input id="gD" type="date" value="2027-10-01"></label>
+<div class="a"><button class="main" id="gs" disabled>Enregistrer l'objectif</button><p id="gm" role="status"></p></div>
+</form></details>
+<details><summary>Sauvegarder mes données</summary>
+<p class="hint">Tes mesures restent uniquement sur ce téléphone. Télécharge une copie de temps en temps : si tu changes de téléphone ou vides ton navigateur, elle te permettra de tout retrouver.</p><button id="csv" type="button">Télécharger le fichier</button><label style="margin-top:16px">Restaurer une copie <small>fichier .csv</small><input id="imp" type="file" accept=".csv,text/csv" style="padding-top:9px"></label><p id="cm" role="status"></p></details>
+</div></section>
+
+<script>
+// Stockage local : remplace la base en ligne, tout reste sur l'appareil.
+window.claude=(()=>{
+ const K='mon-suivi-v1',L=new Set();let S={};
+ const load=()=>{S=JSON.parse(localStorage.getItem(K)||'{}')};load();
+ const snap=p=>({exists:p in S,data:()=>S[p],metadata:{}}),tell=()=>L.forEach(f=>f());
+ const write=f=>{load();const n={...S};f(n);localStorage.setItem(K,JSON.stringify(n));S=n;navigator.storage?.persist?.();tell()};
+ const sub=g=>{L.add(g);g()};
+ addEventListener('storage',()=>{load();tell()});
+ const db={doc:p=>({set:async o=>write(n=>{n[p]=o}),delete:async()=>write(n=>{delete n[p]}),onSnapshot:f=>sub(()=>f(snap(p)))}),
+  collection:c=>({onSnapshot:f=>sub(()=>f({docs:Object.keys(S).filter(k=>k.startsWith(c+'/')).map(snap),metadata:{}}))})};
+ const downloads={save:async({filename,data})=>{
+  const f=new File([data],filename,{type:'text/csv'});
+  if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')throw e}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}};
+ return{use:async n=>({db,downloads})[n]??null,importer:o=>write(n=>Object.assign(n,o))};
+})();
+if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js');
+{
+const $=i=>document.getElementById(i),DAY=864e5,START='2027-01-01';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date()),T=s=>{const[a,b,c]=s.split('-');return Date.UTC(a,b-1,c)};
+const fd=(s,o={day:'numeric',month:'long',year:'numeric'})=>new Intl.DateTimeFormat('fr-FR',{...o,timeZone:'UTC'}).format(T(s));
+const fr=(n,k=1)=>n.toLocaleString('fr-FR',{maximumFractionDigits:k});
+const sg=n=>(n>0?'+':n<0?'−':'')+fr(Math.abs(n));
+const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s),ok=n=>typeof n==='number'&&isFinite(n);
+const num=s=>{s=s.trim().replace(',','.').replace(/\s/g,'');return s===''?null:/^\d+(\.\d+)?$/.test(s)?+s:NaN};
+let db=null,rows=[],goal={},ed=null,touched=false,loaded=false;
+const say=(t,act,fn)=>{$('msg').textContent=t;if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=fn;$('msg').append(b)}};
+const stamp=()=>{if(!touched&&!ed)$('date').value=today();$('date').max=today()};
+const ser=k=>rows.filter(r=>ok(r[k]));
+
+function tape(){
+ const s=$('tape'),W=s.clientWidth;if(!W)return;
+ const a=T(START),z=Math.max(T(isD(goal.date)?goal.date:'2027-10-01'),a+28*DAY),x=t=>6+(W-12)*(t-a)/(z-a);
+ let h='',n=0;
+ for(let t=a;t<=z;t+=7*DAY)h+=`<path d="M${x(t)} 78V${n++%4?60:48}" stroke="var(--tink)" stroke-width="1.5"/>`;
+ let last=-99;const d=new Date(a);
+ while(+d<=z){const X=x(+d);if(X-last>22){h+=`<text x="${X}" y="40" text-anchor="${X<12?'start':X>W-14?'end':'middle'}">${new Intl.DateTimeFormat('fr-FR',{month:W>560?'short':'narrow',timeZone:'UTC'}).format(d)}</text>`;last=X}d.setUTCMonth(d.getUTCMonth()+1)}
+ const N=Math.min(z,Math.max(a,T(today())));
+ h+=`<path d="M${x(N)} 78V10" stroke="#c8102e" stroke-width="3"/><circle cx="${x(N)}" cy="10" r="6" fill="#c8102e"/>`;
+ for(const r of rows){const t=T(r.date);if(t>=a&&t<=z)h+=`<circle cx="${x(t)}" cy="68" r="4" fill="var(--tink)"/>`}
+ s.innerHTML=h;
+}
+function chart(id,k,u,g){
+ const s=$(id),W=s.clientWidth,H=220,p=ser(k);if(!W)return;
+ if(!p.length){s.innerHTML=`<path d="M0 190H${W}" stroke="var(--line)"/><text x="0" y="110">La courbe démarre à ta première mesure.</text>`;return}
+ const v=p.map(r=>r[k]).concat(ok(g)?[g]:[]);let lo=Math.min(...v),hi=Math.max(...v);const m=Math.max(1,(hi-lo)*.2);lo-=m;hi+=m;
+ const a=T(p[0].date),z=Math.max(T(p.at(-1).date),a+42*DAY),x=t=>40+(W-62)*(t-a)/(z-a),y=n=>24+166*(hi-n)/(hi-lo);
+ const st=[1,2,5,10,20,50].find(q=>(hi-lo)/q<=5)||100;let h='';
+ for(let n=Math.ceil(lo/st)*st;n<=hi;n+=st)h+=`<path d="M40 ${y(n)}H${W}" stroke="var(--line)"/><text x="32" y="${y(n)+5}" text-anchor="end">${n}</text>`;
+ if(ok(g))h+=`<path d="M40 ${y(g)}H${W}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W}" y="${y(g)-7}" text-anchor="end">visé ${fr(g)}</text>`;
+ h+=`<polyline points="${p.map(r=>x(T(r.date))+','+y(r[k])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+ if(p.length<30)h+=p.map(r=>`<circle cx="${x(T(r.date))}" cy="${y(r[k])}" r="4" fill="var(--ink)"/>`).join('');
+ const e=p.at(-1),X=x(T(e.date));
+ h+=`<circle cx="${X}" cy="${y(e[k])}" r="7" fill="var(--red)"/><text class="b" x="${Math.min(Math.max(X,64),W-34)}" y="${y(e[k])-14}" text-anchor="middle">${fr(e[k])} ${u}</text>`;
+ const o={day:'numeric',month:'short'};h+=`<text x="40" y="212">${fd(iso2(a),o)}</text><text x="${W}" y="212" text-anchor="end">${fd(iso2(z),o)}</text>`;
+ s.innerHTML=h;
+}
+const iso2=t=>new Date(t).toISOString().slice(0,10);
+function big(k,n,d,u){const p=ser(k);$(n).textContent=p.length?fr(p.at(-1)[k]):'–';
+ $(d).textContent=p.length>1?sg(Math.round((p.at(-1)[k]-p[0][k])*10)/10)+' '+u+' depuis le début':p.length?'Point de départ':''}
+let rides={},pend={},rl=false,sel=today(),busy=false,tm;
+const cible=()=>ok(goal.velo)?goal.velo:45,mon=t=>t-((new Date(t).getUTCDay()+6)%7)*DAY,mn=d=>pend[d]??rides[d];
+function bike(){
+ const a=mon(T(sel)),c=cible(),n=today(),cur=a===mon(T(n));let j=0,m=0;
+ $('vt').textContent=cur?'Vélo cette semaine':'Vélo, semaine du '+fd(iso2(a),{day:'numeric',month:'long'});$('wn').disabled=cur;
+ const f=document.activeElement?.dataset?.d;
+ $('wk').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=iso2(a+i*DAY),v=mn(d);if(v>0){j++;m+=v}
+  return `<button type="button" data-d="${d}" aria-pressed="${d===sel}" ${d>n?'disabled':''} class="${v>=c?'ok':''}" aria-label="${fd(d,{weekday:'long',day:'numeric',month:'long'})}, ${v===undefined?'non renseigné':v+' minutes'}">${'LMMJVSD'[i]}<i><u style="height:${Math.min(100,(v||0)/c*100)}%"></u></i><span>${v===undefined?'–':fr(v,0)}</span></button>`}).join('');
+ if(f)$('wk').querySelector(`[data-d="${f}"]`)?.focus();
+ const v=mn(sel),nom=sel===n?'Aujourd’hui':fd(sel,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase());
+ $('vj').textContent=nom+' : '+(v===undefined?'à noter':v===0?'pas de vélo':fr(v,0)+' min');
+ $('v1').textContent='C’est fait, '+c+' min';for(const i of['v1','vm','vp','v0'])$(i).disabled=!rl;
+ $('vs').textContent=j?`${j} jour${j>1?'s':''} de vélo, ${fr(m,0)} min au total.`:'';
+}
+async function flush(){
+ clearTimeout(tm);if(busy||!db)return;busy=true;
+ for(let k;(k=Object.keys(pend)[0]);){const v=pend[k];
+  try{await db.doc('velo/'+k).set({date:k,min:v});rides[k]=v;if(pend[k]===v)delete pend[k]}
+  catch(x){pend={};busy=false;draw();$('vs').textContent=fail;return}}
+ busy=false;draw();
+}
+const put=v=>{pend[sel]=Math.max(0,Math.min(600,v));bike();clearTimeout(tm);tm=setTimeout(flush,600)};
+$('v1').onclick=()=>put(cible());$('v0').onclick=()=>put(0);
+$('vm').onclick=()=>put((mn(sel)??cible())-5);$('vp').onclick=()=>put((mn(sel)??cible())+5);
+$('wk').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){sel=b.dataset.d;bike()}};
+$('wp').onclick=()=>{sel=iso2(mon(T(sel))-DAY);bike()};
+$('wn').onclick=()=>{const d=iso2(mon(T(sel))+7*DAY);sel=mon(T(d))===mon(T(today()))?today():d;bike()};
+function draw(){
+ tape();bike();chart('cP','poids','kg',goal.poids);chart('cV','ventre','cm',goal.ventre);
+ big('poids','nP','dP','kg');big('ventre','nV','dV','cm');
+ if(!loaded)return;
+ if(!rows.length)$('state').textContent='Note ta première mesure : elle servira de point de départ.';
+ else{const q=T(rows.at(-1).date),nx=q+(7-new Date(q).getUTCDay())*DAY,l=Math.round((nx-T(today()))/DAY);
+  $('state').textContent=l>0?'Prochaine mesure '+fd(iso2(nx),{weekday:'long',day:'numeric',month:'long'})+'.':'C’est le moment de noter ta mesure de la semaine.'}
+ const p=ser('poids');let t='';
+ if(p.length>2&&T(p.at(-1).date)-T(p[0].date)>=21*DAY){const q=(p.at(-1).poids-p[0].poids)/((T(p.at(-1).date)-T(p[0].date))/(7*DAY));
+  t='En moyenne '+(Math.abs(q)<.05?'ton poids est stable':sg(Math.round(q*10)/10)+' kg par semaine')+' depuis le début. ';
+  if(q<-1)t+='C’est rapide : parles-en à ton médecin. '}
+ const vl=rows.reduce((s,r)=>s+(ok(r.velo)?r.velo:0),0)+Object.values({...rides,...pend}).reduce((a,b)=>a+b,0);if(vl)t+=`Vélo cumulé : ${fr(vl,0)} min.`;
+ $('avg').textContent=t;
+ $('list').innerHTML=rows.length?[...rows].reverse().map(r=>`<li><div><b>${fd(r.date)}</b>${[ok(r.poids)&&fr(r.poids)+' kg',ok(r.ventre)&&fr(r.ventre)+' cm',ok(r.velo)&&fr(r.velo,0)+' min vélo'].filter(Boolean).join(' · ')}</div><button type="button" data-e="${r.date}" aria-label="Modifier la mesure du ${fd(r.date)}">Modifier</button><button type="button" data-x="${r.date}" aria-label="Supprimer la mesure du ${fd(r.date)}">×</button></li>`).join(''):'<li>Aucune mesure pour l’instant.</li>';
+}
+function reset(){ed=null;touched=false;for(const i of['poids','ventre'])$(i).value='';$('ft').textContent='Mesure de la semaine';$('cancel').hidden=true;stamp()}
+const ref=d=>db.doc('mesures/'+d),fail='Enregistrement impossible. Vérifie ta connexion et réessaie.';
+$('date').addEventListener('input',()=>touched=true);
+$('cancel').onclick=()=>{reset();say('')};
+$('f').onsubmit=async e=>{
+ e.preventDefault();if(!db||!loaded)return;stamp();
+ const P=num($('poids').value),V=num($('ventre').value),d=$('date').value;
+ if(P===null&&V===null)return say('Indique au moins ton poids ou ton tour de ventre.');
+ if(P!==null&&!(P>=30&&P<=300))return say('Vérifie le poids : un nombre en kg, par exemple 82,4.');
+ if(V!==null&&!(V>=40&&V<=250))return say('Vérifie le tour de ventre : un nombre en cm, par exemple 98.');
+ if(!isD(d)||d>today())return say('Choisis une date valide, aujourd’hui au plus tard.');
+ if(ed&&ed!==d&&rows.some(r=>r.date===d))return say('Il y a déjà une mesure à cette date.');
+ const old=ed?null:rows.find(r=>r.date===d),o={date:d};
+ for(const[k,n]of[['poids',P],['ventre',V]]){const q=n??old?.[k];if(ok(q))o[k]=q}
+ const pv=rows.find(r=>r.date===(ed||d))?.velo;if(ok(pv))o.velo=pv;
+ $('save').disabled=true;
+ try{await ref(d).set(o);if(ed&&ed!==d)await ref(ed).delete();reset();say(old?'Mesure du jour mise à jour.':'Mesure enregistrée.')}catch(x){say(fail)}
+ $('save').disabled=false;
+};
+$('list').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;const r=rows.find(r=>r.date===(b.dataset.e||b.dataset.x));if(!r)return;
+ if(b.dataset.e){ed=r.date;for(const k of['poids','ventre'])$(k).value=ok(r[k])?String(r[k]).replace('.',','):'';$('date').value=r.date;$('ft').textContent='Modifier la mesure';$('cancel').hidden=false;say('');$('ft').scrollIntoView({block:'start'});$('poids').focus({preventScroll:true});return}
+ b.disabled=true;
+ try{await ref(r.date).delete();if(ed===r.date)reset();say('Mesure supprimée.','Rétablir',async()=>{try{await ref(r.date).set({...r});say('Mesure rétablie.')}catch(x){say(fail)}});$('msg').scrollIntoView({block:'center'})}catch(x){b.disabled=false;say('Suppression impossible. Réessaie.')}
+};
+$('g').onsubmit=async e=>{
+ e.preventDefault();if(!db)return;const P=num($('gP').value),V=num($('gV').value),B=num($('gB').value),d=$('gD').value,o={};
+ if(P!==null&&!(P>=30&&P<=300)||V!==null&&!(V>=40&&V<=250)||B!==null&&!(B>=5&&B<=300)||!isD(d)||d<=START)return $('gm').textContent='Vérifie les valeurs saisies.';
+ o.date=d;if(B!==null)o.velo=B;if(P!==null)o.poids=P;if(V!==null)o.ventre=V;
+ try{await db.doc('reglages/objectif').set(o);const c=ser('poids').at(-1),w=(T(d)-T(today()))/(7*DAY);
+  const q=c&&P!==null&&w>0?(c.poids-P)/w:0;
+  $('gm').textContent='Objectif enregistré.'+(q>0?' Cela représente environ '+fr(q,2)+' kg par semaine.':'')+(q>1?' C’est un rythme élevé : vois avec ton médecin.':'')}catch(x){$('gm').textContent=fail}
+};
+$('csv').onclick=async()=>{
+ const c='\ufeffDate;Poids (kg);Tour de ventre (cm);Vélo (min)\n'+[...new Set([...rows.map(r=>r.date),...Object.keys(rides)])].sort().map(d=>{const r=rows.find(r=>r.date===d)||{};return[d,r.poids,r.ventre,rides[d]??r.velo]}).map(a=>a.map(v=>v===undefined?'':String(v).replace('.',',')).join(';')).join('\n');
+ try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:'suivi-poids-ventre.csv',data:new Blob([c],{type:'text/csv'})});$('cm').textContent=''}catch(x){$('cm').textContent='Le téléchargement n’a pas abouti. Réessaie.'}
+};
+$('imp').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;const o={};let k=0;
+ const N=(v,a,b)=>{const n=v?parseFloat(v.replace(',','.')):NaN;return n>=a&&n<=b?n:undefined};
+ for(const l of(await f.text()).split(/\r?\n/).slice(1)){const[d,p,v,b]=l.split(';');if(!isD(d||''))continue;k++;
+  const P=N(p,30,300),V=N(v,40,250),B=N(b,0,600);
+  if(P||V){o['mesures/'+d]={date:d};if(P)o['mesures/'+d].poids=P;if(V)o['mesures/'+d].ventre=V}
+  if(B!==undefined)o['velo/'+d]={date:d,min:B}}
+ try{if(k)window.claude.importer(o);$('cm').textContent=k?k+' dates restaurées.':'Ce fichier ne contient aucune mesure lisible.'}catch(x){$('cm').textContent='Restauration impossible.'}
+ e.target.value='';
+};
+async function start(d){
+ if(d?.v){for(const k in d.v)if($(k))$(k).value=d.v[k];ed=d.ed;touched=d.touched;if(ed){$('ft').textContent='Modifier la mesure';$('cancel').hidden=false}}
+ stamp();draw();
+ const late=setTimeout(()=>{if(!loaded)$('state').textContent='Tes mesures tardent à arriver. Vérifie ta connexion et que tu es bien connecté à Claude.'},10000);
+ db=await window.claude?.use?.('db')??null;
+ if(!db){clearTimeout(late);$('state').textContent='Impossible d’accéder à tes mesures. Ouvre cette page en étant connecté à ton compte Claude.';return}
+ const err=()=>{clearTimeout(late);$('state').textContent='Tes mesures n’ont pas pu être chargées. Recharge la page.'};
+ db.collection('mesures').onSnapshot(s=>{
+  if(s.metadata?.fromCache&&!s.docs.length)return;
+  clearTimeout(late);loaded=true;rows=s.docs.map(x=>({...x.data()})).filter(r=>isD(r.date)).sort((a,b)=>a.date<b.date?-1:1);$('save').disabled=false;draw()},err);
+ db.collection('velo').onSnapshot(s=>{
+  if(s.metadata?.fromCache&&!s.docs.length)return;
+  rl=true;rides={};for(const x of s.docs){const r=x.data();if(isD(r.date)&&ok(r.min))rides[r.date]=r.min}draw()},()=>{$('vs').textContent='Le vélo n’a pas pu être chargé. Recharge la page.'});
+ db.doc('reglages/objectif').onSnapshot(s=>{
+  if(s.metadata?.fromCache&&!s.exists)return;
+  goal=s.exists?{...s.data()}:{};$('gs').disabled=false;
+  if(!$('g').contains(document.activeElement)){$('gP').value=ok(goal.poids)?fr(goal.poids):'';$('gV').value=ok(goal.ventre)?fr(goal.ventre):'';$('gB').value=cible();if(isD(goal.date))$('gD').value=goal.date}draw()},()=>{});
+}
+let day=today();const ro=new ResizeObserver(draw);ro.observe($('tape'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else{if(today()!==day){day=today();sel=day}stamp();draw()}});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({v:Object.fromEntries(['poids','ventre','date'].map(i=>[i,$(i).value])),ed,touched}));
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>
